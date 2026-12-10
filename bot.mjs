@@ -33,11 +33,19 @@ export function shouldPost(title) {
 
 // --- Feed parsing (handles both RSS <item> and Atom <entry>) -----------------
 
+const ENTITIES = {
+  lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", hellip: "…", mdash: "—", ndash: "–",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", bull: "•", middot: "·", times: "×",
+  eacute: "é", trade: "™", reg: "®", copy: "©",
+};
+
+// &amp; is decoded last so double-escaped text (&amp;nbsp;) only goes down one level per call.
 const decode = (s = "") =>
   s
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&([a-z]+);/gi, (m, name) => (name.toLowerCase() === "amp" ? m : ENTITIES[name] ?? m))
     .replace(/&amp;/g, "&");
 
 const tag = (block, name) => {
